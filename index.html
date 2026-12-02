@@ -1223,11 +1223,11 @@ footer code { font-family: var(--font-mono); font-size: 12px; }
   const A = JSON.parse(document.getElementById('data4').textContent);
   const DT = A.dt, PER = A.per, ON = A.onset, THR = A.alarm.threshold;
   const G5 = JSON.parse(document.getElementById('data5').textContent);
-  const GEN_ORDER = ['REV1', 'REV2', 'SWAP', 'ROT90', 'ROT45', 'MIX', 'WEAK2', 'STUCK2', 'RANDb', 'NONE'];
+  const GEN_ORDER = ['REV1', 'REV2', 'SWAP', 'ROT90', 'ROT45', 'MIX', 'WEAK2', 'RANDb', 'STUCK2', 'DELAY', 'DAMP', 'NONE'];
   const NM = (f) => G5.names[f] || A.names[f];
   const avg3 = (d) => { const a = endTgtG(d).slice(3); return a.reduce((x, y) => x + y, 0) / a.length; };
   const endTgtG = (d) => Array.from({ length: A.n_tgt }, (_, i) => { const s = d.slice(i * PER + PER - 20, (i + 1) * PER); return s.reduce((a, b) => a + b, 0) / s.length; });
-  const PROBE_STEPS = 30;
+  const PROBE_STEPS = (G5.cfg && G5.cfg.NP) || 30;
   const PRIV = null;
   const $ = (id) => document.getElementById(id);
   const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
@@ -1390,9 +1390,6 @@ footer code { font-family: var(--font-mono); font-size: 12px; }
     const st = $('a-rState');
     if (mode === 'repair') {
       $('a-kH').textContent = 'hypothesis in use'; $('a-rH').style.fontSize = ''; $('a-rH').textContent = hyp(C.F[k]);
-    } else if (mode === 'general') {
-      const F = C.F[k]; $('a-kH').textContent = 'estimate in use';
-      $('a-rH').style.fontSize = F ? '14px' : ''; $('a-rH').innerHTML = F ? `${fmt2(F[0])} ${fmt2(F[1])}<br>${fmt2(F[2])} ${fmt2(F[3])}` : 'nominal command';
     } else { $('a-kH').textContent = 'target'; $('a-rH').style.fontSize = ''; $('a-rH').textContent = `${Math.min(A.n_tgt, Math.floor(k / PER) + 1)} of ${A.n_tgt}`; }
     let cls = 'ok', txt = 'normal';
     if (C.fault !== 'NONE' && k >= ON) { cls = 'warn'; txt = 'fault active'; }
@@ -1400,10 +1397,6 @@ footer code { font-family: var(--font-mono); font-size: 12px; }
     if (mode === 'repair' && C.fault !== 'NONE' && k >= ON) {
       const m = Math.max(...[0,1,2,3].map((i) => Math.abs(C.F[k][i] - C.fm[i])));
       if (m < 0.15) { cls = 'ok'; txt = 'repaired'; }
-    }
-    if (mode === 'general' && C.fault !== 'NONE' && k >= ON) {
-      const probing = C.ev.some((e) => (e[1] === 'alarm' || e[1] === 're-alarm') && k >= e[0] && k < e[0] + PROBE_STEPS);
-      if (probing) { cls = 'warn'; txt = 'testing motors'; } else if (C.F[k]) { cls = C.main.d[k] < 0.3 ? 'ok' : 'warn'; txt = 'estimate in use'; }
     }
     if (mode === 'learn') { cls = 'ok'; txt = 'learning test'; }
     st.className = 'state ' + cls; st.textContent = txt;
